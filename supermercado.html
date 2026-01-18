@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Supermercado Online</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background:#f4f4f4;
+    padding:20px;
+}
+.container {
+    max-width:500px;
+    margin:auto;
+    background:#fff;
+    padding:20px;
+    border-radius:8px;
+}
+h1, h2 {
+    text-align:center;
+}
+.produto, .item {
+    display:flex;
+    justify-content:space-between;
+    margin:8px 0;
+}
+button {
+    padding:6px 10px;
+    background:#27ae60;
+    color:#fff;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+}
+button.remover {
+    background:#c0392b;
+}
+input, select {
+    width:100%;
+    padding:8px;
+    margin:6px 0;
+}
+#login, #cadastro, #supermercado {
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🛒 Supermercado</h1>
+
+<!-- LOGIN -->
+<div class="container" id="login">
+    <h2>🔐 Login</h2>
+    <input id="loginUser" placeholder="Usuário">
+    <input id="loginSenha" type="password" placeholder="Senha">
+    <button onclick="login()">Entrar</button>
+    <p style="text-align:center;">
+        <a href="#" onclick="mostrarCadastro()">Criar conta</a>
+    </p>
+</div>
+
+<!-- CADASTRO -->
+<div class="container" id="cadastro">
+    <h2>👤 Criar Conta</h2>
+    <input id="cadUser" placeholder="Usuário">
+    <input id="cadSenha" type="password" placeholder="Senha">
+    <input id="nome" placeholder="Nome completo">
+    <input id="contato" placeholder="Contacto">
+    <input id="endereco" placeholder="Endereço">
+    <button onclick="cadastrar()">Cadastrar</button>
+</div>
+
+<!-- SUPERMERCADO -->
+<div class="container" id="supermercado">
+    <h2>🛍️ Produtos</h2>
+
+    <div class="produto">
+        <span>🍎 Maçã - R$ 2,50</span>
+        <button onclick="adicionar('Maçã',2.5)">Adicionar</button>
+    </div>
+    <div class="produto">
+        <span>🥖 Pão - R$ 4,00</span>
+        <button onclick="adicionar('Pão',4)">Adicionar</button>
+    </div>
+    <div class="produto">
+        <span>🥛 Leite - R$ 3,80</span>
+        <button onclick="adicionar('Leite',3.8)">Adicionar</button>
+    </div>
+
+    <hr>
+    <h3>🧾 Carrinho</h3>
+    <div id="carrinho"></div>
+
+    <p><strong>Total:</strong> R$ <span id="total">0,00</span></p>
+
+    <input id="cupom" placeholder="Cupom (DESC10)">
+    <select id="pagamento">
+        <option value="">Forma de pagamento</option>
+        <option>PIX</option>
+        <option>Dinheiro</option>
+        <option>Cartão</option>
+    </select>
+
+    <button onclick="finalizar()">Finalizar Compras</button>
+</div>
+
+<script>
+// ELEMENTOS
+const loginDiv = document.getElementById("login");
+const cadastroDiv = document.getElementById("cadastro");
+const supermercadoDiv = document.getElementById("supermercado");
+const carrinhoDiv = document.getElementById("carrinho");
+const totalSpan = document.getElementById("total");
+
+// VARIÁVEIS
+let carrinho = {};
+let total = 0;
+
+// INÍCIO
+loginDiv.style.display = "block";
+
+// MOSTRAR CADASTRO
+function mostrarCadastro() {
+    loginDiv.style.display = "none";
+    cadastroDiv.style.display = "block";
+}
+
+// CADASTRAR USUÁRIO
+function cadastrar() {
+    let usuario = cadUser.value;
+    let senha = cadSenha.value;
+
+    if (!usuario || !senha || !nome.value || !contato.value || !endereco.value) {
+        alert("Preencha todos os campos!");
+        return;
+    }
+
+    localStorage.setItem("usuario", usuario);
+    localStorage.setItem("senha", senha);
+
+    alert("Usuário cadastrado com sucesso!");
+    cadastroDiv.style.display = "none";
+    loginDiv.style.display = "block";
+}
+
+// LOGIN
+function login() {
+    let u = loginUser.value;
+    let s = loginSenha.value;
+
+    let usuarioSalvo = localStorage.getItem("usuario");
+    let senhaSalva = localStorage.getItem("senha");
+
+    if (u === usuarioSalvo && s === senhaSalva) {
+        loginDiv.style.display = "none";
+        supermercadoDiv.style.display = "block";
+    } else {
+        alert("Usuário ou senha incorretos!");
+    }
+}
+
+// SUPERMERCADO
+function adicionar(prod, preco) {
+    if (!carrinho[prod]) carrinho[prod] = {qtd:0, preco};
+    carrinho[prod].qtd++;
+    atualizar();
+}
+
+function remover(prod) {
+    carrinho[prod].qtd--;
+    if (carrinho[prod].qtd <= 0) delete carrinho[prod];
+    atualizar();
+}
+
+function atualizar() {
+    carrinhoDiv.innerHTML = "";
+    total = 0;
+
+    for (let p in carrinho) {
+        let sub = carrinho[p].qtd * carrinho[p].preco;
+        total += sub;
+        carrinhoDiv.innerHTML += `
+        <div class="item">
+            ${p} (${carrinho[p].qtd}) - R$ ${sub.toFixed(2).replace(".",",")}
+            <button class="remover" onclick="remover('${p}')">X</button>
+        </div>`;
+    }
+    totalSpan.innerText = total.toFixed(2).replace(".",",");
+}
+
+function finalizar() {
+    if (total === 0) {
+        alert("Carrinho vazio!");
+        return;
+    }
+    if (!pagamento.value) {
+        alert("Escolha o pagamento!");
+        return;
+    }
+
+    let final = total;
+    if (cupom.value === "DESC10") final *= 0.9;
+
+    alert("✅ Compra finalizada!\nTotal: R$ " + final.toFixed(2).replace(".",","));
+
+    carrinho = {};
+    atualizar();
+}
+</script>
+
+</body>
+</html>
